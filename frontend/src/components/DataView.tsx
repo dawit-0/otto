@@ -1,4 +1,5 @@
-import { type TableInfo } from '../api';
+import { useState, useEffect } from 'react';
+import { type TableInfo, type FilterRule } from '../api';
 import TableBrowser from './TableBrowser';
 
 interface DataViewProps {
@@ -82,11 +83,36 @@ export default function DataView({
   onSelectTable,
   onClearTable,
 }: DataViewProps) {
+  const [pendingFilters, setPendingFilters] = useState<FilterRule[]>([]);
+
+  // Clear pending filters once the new table has mounted and consumed them
+  useEffect(() => {
+    setPendingFilters([]);
+  }, [selectedTable]);
+
+  const handleFkNavigate = (toTable: string, toColumn: string, value: string) => {
+    const filter: FilterRule = {
+      id: `fk-${Date.now()}`,
+      column: toColumn,
+      op: 'equals',
+      value,
+    };
+    setPendingFilters([filter]);
+    onSelectTable(toTable);
+  };
+
+  const handleSelectTable = (name: string) => {
+    setPendingFilters([]);
+    onSelectTable(name);
+  };
+
   if (!selectedTable) {
-    return <TablePicker tables={tables} onSelect={onSelectTable} />;
+    return <TablePicker tables={tables} onSelect={handleSelectTable} />;
   }
 
-  const columnDefs = tables.find((t) => t.name === selectedTable)?.columns ?? [];
+  const tableInfo = tables.find((t) => t.name === selectedTable);
+  const columnDefs = tableInfo?.columns ?? [];
+  const foreignKeys = tableInfo?.foreign_keys ?? [];
 
   return (
     <div className="data-view">
@@ -96,6 +122,9 @@ export default function DataView({
         dbId={dbId}
         tableName={selectedTable}
         columnDefs={columnDefs}
+        foreignKeys={foreignKeys}
+        initialFilters={pendingFilters}
+        onFkNavigate={handleFkNavigate}
       />
     </div>
   );
