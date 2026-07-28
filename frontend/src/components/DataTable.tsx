@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react';
+import { type ForeignKey } from '../api';
 
 interface Props {
   columns: string[];
@@ -11,6 +12,8 @@ interface Props {
   sortColumn?: string;
   sortDirection?: 'asc' | 'desc';
   onSort?: (column: string) => void;
+  foreignKeys?: ForeignKey[];
+  onFkNavigate?: (toTable: string, toColumn: string, value: string) => void;
 }
 
 function toCSV(columns: string[], rows: Record<string, unknown>[]): string {
@@ -48,9 +51,13 @@ function downloadFile(filename: string, content: string, mimeType: string) {
   URL.revokeObjectURL(url);
 }
 
-export default function DataTable({ columns, rows, total, limit = 100, offset = 0, onPageChange, exportFilename = 'export', sortColumn, sortDirection, onSort }: Props) {
+export default function DataTable({ columns, rows, total, limit = 100, offset = 0, onPageChange, exportFilename = 'export', sortColumn, sortDirection, onSort, foreignKeys, onFkNavigate }: Props) {
   const [copyState, setCopyState] = useState<null | 'csv' | 'json'>(null);
   const copyTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const fkMap = new Map<string, ForeignKey>(
+    (foreignKeys ?? []).map((fk) => [fk.from_column, fk])
+  );
 
   if (columns.length === 0) {
     return (
@@ -89,20 +96,31 @@ export default function DataTable({ columns, rows, total, limit = 100, offset = 
         <table className="data-table">
           <thead>
             <tr>
-              {columns.map((col) => (
-                <th
-                  key={col}
-                  className={onSort ? 'sortable-th' : ''}
-                  onClick={onSort ? () => onSort(col) : undefined}
-                >
-                  {col}
-                  {onSort && (
-                    <span className="sort-arrow">
-                      {sortColumn === col ? (sortDirection === 'asc' ? '↑' : '↓') : '⇅'}
-                    </span>
-                  )}
-                </th>
-              ))}
+              {columns.map((col) => {
+                const fk = fkMap.get(col);
+                return (
+                  <th
+                    key={col}
+                    className={onSort ? 'sortable-th' : ''}
+                    onClick={onSort ? () => onSort(col) : undefined}
+                  >
+                    {col}
+                    {fk && (
+                      <span className="th-fk-indicator" title={`FK → ${fk.to_table}.${fk.to_column}`}>
+                        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                        </svg>
+                      </span>
+                    )}
+                    {onSort && (
+                      <span className="sort-arrow">
+                        {sortColumn === col ? (sortDirection === 'asc' ? '↑' : '↓') : '⇅'}
+                      </span>
+                    )}
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>
@@ -111,9 +129,27 @@ export default function DataTable({ columns, rows, total, limit = 100, offset = 
                 {columns.map((col) => {
                   const val = row[col];
                   const isNull = val === null || val === undefined;
+                  const fk = fkMap.get(col);
+                  const canNavigate = fk && !isNull && onFkNavigate;
                   return (
-                    <td key={col} className={isNull ? 'null-value' : ''}>
-                      {isNull ? 'NULL' : String(val)}
+                    <td key={col} className={isNull ? 'null-value' : canNavigate ? 'fk-cell' : ''}>
+                      {isNull ? (
+                        'NULL'
+                      ) : canNavigate ? (
+                        <button
+                          className="fk-link"
+                          onClick={() => onFkNavigate!(fk.to_table, fk.to_column, String(val))}
+                          title={`View in ${fk.to_table}`}
+                        >
+                          {String(val)}
+                          <svg className="fk-link-icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                            <line x1="7" y1="17" x2="17" y2="7" />
+                            <polyline points="7 7 17 7 17 17" />
+                          </svg>
+                        </button>
+                      ) : (
+                        String(val)
+                      )}
                     </td>
                   );
                 })}
