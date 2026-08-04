@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { api, type Database, type TableInfo } from './api';
+import { api, type Database, type TableInfo, type FilterRule } from './api';
 import SchemaGraph from './components/SchemaGraph';
 import DataView from './components/DataView';
 import QueryEditor from './components/QueryEditor';
@@ -25,6 +25,8 @@ export default function App() {
   const [askSeedSql, setAskSeedSql] = useState<string | null>(null);
   const [queryKey, setQueryKey] = useState(0);
   const [showPalette, setShowPalette] = useState(false);
+  const [dataNavKey, setDataNavKey] = useState(0);
+  const [dataInitialFilters, setDataInitialFilters] = useState<FilterRule[]>([]);
 
   useEffect(() => {
     api.listDatabases().then((dbs) => {
@@ -84,7 +86,16 @@ export default function App() {
   };
 
   const handleSelectTable = useCallback((name: string) => {
+    setDataInitialFilters([]);
+    setDataNavKey((k) => k + 1);
     setSelectedTable(name);
+    setView('data');
+  }, []);
+
+  const handleFkNavigate = useCallback((toTable: string, toColumn: string, value: string) => {
+    setDataInitialFilters([{ id: `fk-nav-${Date.now()}`, column: toColumn, op: 'equals', value }]);
+    setDataNavKey((k) => k + 1);
+    setSelectedTable(toTable);
     setView('data');
   }, []);
 
@@ -204,6 +215,9 @@ export default function App() {
                 selectedTable={selectedTable}
                 onSelectTable={handleSelectTable}
                 onClearTable={handleClearTable}
+                navKey={dataNavKey}
+                initialFilters={dataInitialFilters}
+                onFkNavigate={handleFkNavigate}
               />
             )}
 

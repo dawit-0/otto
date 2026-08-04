@@ -1,4 +1,4 @@
-import { type TableInfo } from '../api';
+import { type TableInfo, type FilterRule } from '../api';
 import TableBrowser from './TableBrowser';
 
 interface DataViewProps {
@@ -7,6 +7,9 @@ interface DataViewProps {
   selectedTable: string | null;
   onSelectTable: (name: string) => void;
   onClearTable: () => void;
+  navKey?: number;
+  initialFilters?: FilterRule[];
+  onFkNavigate?: (toTable: string, toColumn: string, value: string) => void;
 }
 
 // ── TablePicker ───────────────────────────────────────────────────────────────
@@ -81,21 +84,29 @@ export default function DataView({
   selectedTable,
   onSelectTable,
   onClearTable,
+  navKey = 0,
+  initialFilters,
+  onFkNavigate,
 }: DataViewProps) {
   if (!selectedTable) {
     return <TablePicker tables={tables} onSelect={onSelectTable} />;
   }
 
-  const columnDefs = tables.find((t) => t.name === selectedTable)?.columns ?? [];
+  const tableInfo = tables.find((t) => t.name === selectedTable);
+  const columnDefs = tableInfo?.columns ?? [];
+  const foreignKeys = tableInfo?.foreign_keys;
 
   return (
     <div className="data-view">
       <DataViewHeader tableName={selectedTable} onBack={onClearTable} />
       <TableBrowser
-        key={`${dbId}/${selectedTable}`}
+        key={`${dbId}/${selectedTable}-${navKey}`}
         dbId={dbId}
         tableName={selectedTable}
         columnDefs={columnDefs}
+        foreignKeys={foreignKeys}
+        initialFilters={initialFilters}
+        onFkClick={onFkNavigate}
       />
     </div>
   );
