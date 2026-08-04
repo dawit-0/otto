@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react';
+import { type ForeignKey } from '../api';
 
 interface Props {
   columns: string[];
@@ -11,6 +12,8 @@ interface Props {
   sortColumn?: string;
   sortDirection?: 'asc' | 'desc';
   onSort?: (column: string) => void;
+  foreignKeys?: ForeignKey[];
+  onFkClick?: (toTable: string, toColumn: string, value: string) => void;
 }
 
 function toCSV(columns: string[], rows: Record<string, unknown>[]): string {
@@ -48,9 +51,15 @@ function downloadFile(filename: string, content: string, mimeType: string) {
   URL.revokeObjectURL(url);
 }
 
-export default function DataTable({ columns, rows, total, limit = 100, offset = 0, onPageChange, exportFilename = 'export', sortColumn, sortDirection, onSort }: Props) {
+export default function DataTable({ columns, rows, total, limit = 100, offset = 0, onPageChange, exportFilename = 'export', sortColumn, sortDirection, onSort, foreignKeys, onFkClick }: Props) {
   const [copyState, setCopyState] = useState<null | 'csv' | 'json'>(null);
   const copyTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Build FK lookup: from_column → { toTable, toColumn }
+  const fkMap = new Map<string, { toTable: string; toColumn: string }>();
+  for (const fk of foreignKeys ?? []) {
+    fkMap.set(fk.from_column, { toTable: fk.to_table, toColumn: fk.to_column });
+  }
 
   if (columns.length === 0) {
     return (
@@ -89,20 +98,31 @@ export default function DataTable({ columns, rows, total, limit = 100, offset = 
         <table className="data-table">
           <thead>
             <tr>
-              {columns.map((col) => (
-                <th
-                  key={col}
-                  className={onSort ? 'sortable-th' : ''}
-                  onClick={onSort ? () => onSort(col) : undefined}
-                >
-                  {col}
-                  {onSort && (
-                    <span className="sort-arrow">
-                      {sortColumn === col ? (sortDirection === 'asc' ? '↑' : '↓') : '⇅'}
-                    </span>
-                  )}
-                </th>
-              ))}
+              {columns.map((col) => {
+                const fkTarget = fkMap.get(col);
+                return (
+                  <th
+                    key={col}
+                    className={onSort ? 'sortable-th' : ''}
+                    onClick={onSort ? () => onSort(col) : undefined}
+                  >
+                    {col}
+                    {fkTarget && onFkClick && (
+                      <span
+                        className="fk-col-badge"
+                        title={`Foreign key → ${fkTarget.toTable}.${fkTarget.toColumn}`}
+                      >
+                        ↗
+                      </span>
+                    )}
+                    {onSort && (
+                      <span className="sort-arrow">
+                        {sortColumn === col ? (sortDirection === 'asc' ? '↑' : '↓') : '⇅'}
+                      </span>
+                    )}
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>
@@ -111,6 +131,22 @@ export default function DataTable({ columns, rows, total, limit = 100, offset = 
                 {columns.map((col) => {
                   const val = row[col];
                   const isNull = val === null || val === undefined;
+                  const fkTarget = fkMap.get(col);
+
+                  if (!isNull && fkTarget && onFkClick) {
+                    return (
+                      <td key={col}>
+                        <button
+                          className="fk-cell-link"
+                          onClick={() => onFkClick(fkTarget.toTable, fkTarget.toColumn, String(val))}
+                          title={`View ${fkTarget.toTable} where ${fkTarget.toColumn} = ${val}`}
+                        >
+                          {String(val)}
+                        </button>
+                      </td>
+                    );
+                  }
+
                   return (
                     <td key={col} className={isNull ? 'null-value' : ''}>
                       {isNull ? 'NULL' : String(val)}
