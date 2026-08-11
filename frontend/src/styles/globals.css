@@ -2845,6 +2845,211 @@ body {
   color: var(--accent-hover);
 }
 
+/* ─── Edit mode ─── */
+
+.btn-edit-mode-active {
+  background: rgba(34, 197, 94, 0.12);
+  border-color: rgba(34, 197, 94, 0.35);
+  color: #22c55e;
+}
+.btn-edit-mode-active:hover {
+  background: rgba(34, 197, 94, 0.2);
+  border-color: rgba(34, 197, 94, 0.5);
+}
+
+.btn-add-row {
+  color: var(--success);
+  border-color: rgba(34, 197, 94, 0.3);
+}
+.btn-add-row:hover {
+  background: rgba(34, 197, 94, 0.1);
+  border-color: rgba(34, 197, 94, 0.5);
+}
+.btn-add-row:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.edit-mode-banner {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  margin-top: 6px;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  color: var(--warning);
+}
+
+.edit-no-pk-notice {
+  font-size: 11px;
+  color: var(--warning);
+  padding: 2px 8px;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.2);
+  border-radius: var(--radius-sm);
+}
+
+.mutation-msg {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  margin-top: 6px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+}
+.mutation-msg-success {
+  background: rgba(34, 197, 94, 0.08);
+  border: 1px solid rgba(34, 197, 94, 0.25);
+  color: var(--success);
+}
+.mutation-msg-error {
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  color: var(--danger);
+}
+.mutation-msg-close {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 14px;
+  opacity: 0.7;
+  padding: 0 2px;
+}
+.mutation-msg-close:hover {
+  opacity: 1;
+}
+
+/* Editable table styles */
+.editable-table td,
+.editable-table th {
+  white-space: nowrap;
+}
+
+.row-actions-th,
+.row-actions-td {
+  width: 60px;
+  min-width: 60px;
+  padding: 4px 6px !important;
+}
+
+.row-actions-td {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.row-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+.row-action-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.row-edit-btn:hover {
+  background: var(--accent-subtle);
+  color: var(--accent-hover);
+}
+.row-delete-btn:hover {
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--danger);
+}
+.row-save-btn {
+  color: var(--success);
+}
+.row-save-btn:hover {
+  background: rgba(34, 197, 94, 0.12);
+}
+.row-cancel-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.row-action-spinner {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.editing-row {
+  background: rgba(99, 102, 241, 0.04);
+}
+.editing-row td {
+  border-color: rgba(99, 102, 241, 0.15) !important;
+}
+
+.add-row-row {
+  background: rgba(34, 197, 94, 0.04);
+}
+.add-row-row td {
+  border-color: rgba(34, 197, 94, 0.2) !important;
+}
+
+.editable-cell {
+  padding: 2px 4px !important;
+}
+
+.cell-input {
+  width: 100%;
+  min-width: 80px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 3px 6px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+.cell-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--ring-color);
+}
+.cell-input::placeholder {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.pk-badge {
+  display: inline-block;
+  margin-left: 5px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(99, 102, 241, 0.15);
+  color: var(--accent-hover);
+  vertical-align: middle;
+  text-transform: uppercase;
+}
+
 /* Profile panel */
 .profile-panel {
   width: 320px;
