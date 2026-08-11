@@ -364,6 +364,32 @@ export const api = {
   getTableProfile: (dbId: string, table: string) =>
     request<TableProfileResponse>(`/databases/${dbId}/tables/${table}/profile`),
 
+  getTablePkColumns: (dbId: string, table: string) =>
+    request<{ pk_columns: string[] }>(`/databases/${dbId}/tables/${table}/pks`),
+
+  insertRow: (dbId: string, table: string, values: Record<string, unknown>) =>
+    request<{ ok: boolean }>(`/databases/${dbId}/tables/${table}/rows`, {
+      method: 'POST',
+      body: JSON.stringify({ values }),
+    }),
+
+  updateRow: (
+    dbId: string,
+    table: string,
+    pkValues: Record<string, unknown>,
+    updates: Record<string, unknown>,
+  ) =>
+    request<{ ok: boolean; affected_rows: number }>(`/databases/${dbId}/tables/${table}/rows`, {
+      method: 'PATCH',
+      body: JSON.stringify({ pk_values: pkValues, updates }),
+    }),
+
+  deleteRow: (dbId: string, table: string, pkValues: Record<string, unknown>) =>
+    request<{ ok: boolean; affected_rows: number }>(`/databases/${dbId}/tables/${table}/rows`, {
+      method: 'DELETE',
+      body: JSON.stringify({ pk_values: pkValues }),
+    }),
+
   // ── AI ──
 
   generateAiQuery: (dbId: string, prompt: string) =>

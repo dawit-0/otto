@@ -131,6 +131,72 @@ class SQLiteDriver(DatabaseDriver):
         cursor = conn.execute(f"PRAGMA table_info({quoted})")
         return [row["name"] for row in cursor.fetchall()]
 
+    def get_pk_columns(self, conn: Any, table: str) -> list[str]:
+        quoted = self.quote_identifier(table)
+        cursor = conn.execute(f"PRAGMA table_info({quoted})")
+        # pk > 0 marks PK columns; the value is the 1-based position in the key
+        rows = sorted(
+            (r for r in cursor.fetchall() if r["pk"] > 0),
+            key=lambda r: r["pk"],
+        )
+        return [r["name"] for r in rows]
+
+    def insert_row(self, conn: Any, table: str, values: dict) -> None:
+        self.assert_valid_table(conn, table)
+        valid_columns = set(self.get_column_names(conn, table))
+        for col in values:
+            if col not in valid_columns:
+                raise ValueError(f"Unknown column: {col!r}")
+        if not values:
+            raise ValueError("No values provided for insert")
+        cols = list(values.keys())
+        quoted_table = self.quote_identifier(table)
+        quoted_cols = ", ".join(self.quote_identifier(c) for c in cols)
+        placeholders = ", ".join("?" for _ in cols)
+        conn.execute(
+            f"INSERT INTO {quoted_table} ({quoted_cols}) VALUES ({placeholders})",
+            [values[c] for c in cols],
+        )
+        conn.commit()
+
+    def update_row(self, conn: Any, table: str, pk_values: dict, updates: dict) -> int:
+        self.assert_valid_table(conn, table)
+        valid_columns = set(self.get_column_names(conn, table))
+        if not self.get_pk_columns(conn, table):
+            raise ValueError("Table has no primary key; row update not supported")
+        for col in list(pk_values) + list(updates):
+            if col not in valid_columns:
+                raise ValueError(f"Unknown column: {col!r}")
+        if not updates:
+            raise ValueError("No updates provided")
+        quoted_table = self.quote_identifier(table)
+        set_clause = ", ".join(f"{self.quote_identifier(c)} = ?" for c in updates)
+        where_clause = " AND ".join(f"{self.quote_identifier(c)} = ?" for c in pk_values)
+        params = list(updates.values()) + list(pk_values.values())
+        cursor = conn.execute(
+            f"UPDATE {quoted_table} SET {set_clause} WHERE {where_clause}", params
+        )
+        conn.commit()
+        return cursor.rowcount
+
+    def delete_row(self, conn: Any, table: str, pk_values: dict) -> int:
+        self.assert_valid_table(conn, table)
+        valid_columns = set(self.get_column_names(conn, table))
+        if not self.get_pk_columns(conn, table):
+            raise ValueError("Table has no primary key; row delete not supported")
+        for col in pk_values:
+            if col not in valid_columns:
+                raise ValueError(f"Unknown column: {col!r}")
+        if not pk_values:
+            raise ValueError("pk_values must not be empty")
+        quoted_table = self.quote_identifier(table)
+        where_clause = " AND ".join(f"{self.quote_identifier(c)} = ?" for c in pk_values)
+        cursor = conn.execute(
+            f"DELETE FROM {quoted_table} WHERE {where_clause}", list(pk_values.values())
+        )
+        conn.commit()
+        return cursor.rowcount
+
     def get_table_data(
         self, conn: Any, table: str, limit: int, offset: int,
         sort_column: str | None = None,

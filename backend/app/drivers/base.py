@@ -81,6 +81,29 @@ class DatabaseDriver(ABC):
         """Test connectivity. Raise on failure."""
         ...
 
+    @abstractmethod
+    def get_pk_columns(self, conn: Any, table: str) -> list[str]:
+        """Return the primary key column names for the table, in definition order."""
+        ...
+
+    @abstractmethod
+    def insert_row(self, conn: Any, table: str, values: dict) -> None:
+        """Insert a single row into ``table``. ``values`` maps column name → value."""
+        ...
+
+    @abstractmethod
+    def update_row(self, conn: Any, table: str, pk_values: dict, updates: dict) -> int:
+        """Update a single row identified by ``pk_values``.
+
+        ``updates`` maps column name → new value. Returns the number of affected rows.
+        """
+        ...
+
+    @abstractmethod
+    def delete_row(self, conn: Any, table: str, pk_values: dict) -> int:
+        """Delete the row identified by ``pk_values``. Returns the number of affected rows."""
+        ...
+
     def quote_identifier(self, name: str) -> str:
         if not isinstance(name, str) or name == "":
             raise ValueError("Identifier must be a non-empty string")

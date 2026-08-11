@@ -376,6 +376,100 @@ def get_table_data(
         driver.close(conn)
 
 
+class InsertRowRequest(BaseModel):
+    values: dict[str, Any]
+
+
+class UpdateRowRequest(BaseModel):
+    pk_values: dict[str, Any]
+    updates: dict[str, Any]
+
+
+class DeleteRowRequest(BaseModel):
+    pk_values: dict[str, Any]
+
+
+@router.get("/{db_id}/tables/{table_name}/pks")
+def get_table_pk_columns(db_id: str, table_name: str, db: Session = Depends(get_db)):
+    driver = get_driver_for_db(db_id, db)
+    conn = driver.connect()
+    try:
+        try:
+            driver.assert_valid_table(conn, table_name)
+        except ValueError as e:
+            raise HTTPException(status_code=404, detail=str(e))
+        pk_cols = driver.get_pk_columns(conn, table_name)
+        return {"pk_columns": pk_cols}
+    finally:
+        driver.close(conn)
+
+
+@router.post("/{db_id}/tables/{table_name}/rows")
+def insert_table_row(
+    db_id: str,
+    table_name: str,
+    req: InsertRowRequest,
+    db: Session = Depends(get_db),
+):
+    driver = get_driver_for_db(db_id, db)
+    conn = driver.connect()
+    try:
+        driver.insert_row(conn, table_name, req.values)
+        logger.info("Inserted row into '%s' (db_id=%s)", table_name, db_id)
+        return {"ok": True}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error("Error inserting row into '%s': %s", table_name, e)
+        raise HTTPException(status_code=400, detail=str(e))
+    finally:
+        driver.close(conn)
+
+
+@router.patch("/{db_id}/tables/{table_name}/rows")
+def update_table_row(
+    db_id: str,
+    table_name: str,
+    req: UpdateRowRequest,
+    db: Session = Depends(get_db),
+):
+    driver = get_driver_for_db(db_id, db)
+    conn = driver.connect()
+    try:
+        affected = driver.update_row(conn, table_name, req.pk_values, req.updates)
+        logger.info("Updated row in '%s' (db_id=%s), affected=%d", table_name, db_id, affected)
+        return {"ok": True, "affected_rows": affected}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error("Error updating row in '%s': %s", table_name, e)
+        raise HTTPException(status_code=400, detail=str(e))
+    finally:
+        driver.close(conn)
+
+
+@router.delete("/{db_id}/tables/{table_name}/rows")
+def delete_table_row(
+    db_id: str,
+    table_name: str,
+    req: DeleteRowRequest,
+    db: Session = Depends(get_db),
+):
+    driver = get_driver_for_db(db_id, db)
+    conn = driver.connect()
+    try:
+        affected = driver.delete_row(conn, table_name, req.pk_values)
+        logger.info("Deleted row from '%s' (db_id=%s), affected=%d", table_name, db_id, affected)
+        return {"ok": True, "affected_rows": affected}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error("Error deleting row from '%s': %s", table_name, e)
+        raise HTTPException(status_code=400, detail=str(e))
+    finally:
+        driver.close(conn)
+
+
 @router.get("/{db_id}/tables/{table_name}/profile")
 def get_table_profile(db_id: str, table_name: str, db: Session = Depends(get_db)):
     driver = get_driver_for_db(db_id, db)
