@@ -376,6 +376,102 @@ def get_table_data(
         driver.close(conn)
 
 
+class UpdateRowRequest(BaseModel):
+    pk_values: dict[str, str | int | float | None]
+    column: str
+    new_value: str | None
+
+
+@router.patch("/{db_id}/tables/{table_name}/rows")
+def update_table_row(
+    db_id: str,
+    table_name: str,
+    req: UpdateRowRequest,
+    db: Session = Depends(get_db),
+):
+    from app.models.history import QueryHistory
+    import time
+
+    driver = get_driver_for_db(db_id, db)
+    conn = driver.connect()
+    try:
+        driver.assert_valid_table(conn, table_name)
+
+        all_tables = driver.get_table_info(conn)
+        table_info = next((t for t in all_tables if t["name"] == table_name), None)
+        if table_info is None:
+            raise HTTPException(status_code=404, detail=f"Table '{table_name}' not found")
+
+        columns = table_info["columns"]
+        valid_columns = {c["name"] for c in columns}
+        pk_columns = {c["name"] for c in columns if c["pk"]}
+
+        if not pk_columns:
+            raise HTTPException(status_code=400, detail="Table has no primary key; inline editing is not supported")
+
+        if req.column not in valid_columns:
+            raise HTTPException(status_code=400, detail=f"Unknown column: {req.column!r}")
+        if req.column in pk_columns:
+            raise HTTPException(status_code=400, detail="Primary key columns cannot be edited")
+
+        for pk_col in req.pk_values:
+            if pk_col not in pk_columns:
+                raise HTTPException(status_code=400, detail=f"Column {pk_col!r} is not a primary key column")
+
+        missing_pks = pk_columns - set(req.pk_values.keys())
+        if missing_pks:
+            raise HTTPException(status_code=400, detail=f"Missing primary key values: {missing_pks}")
+
+        tq = driver.quote_identifier(table_name)
+        set_col = driver.quote_identifier(req.column)
+        ph = driver.placeholder
+
+        set_clause = f"{set_col} = {ph}"
+        where_parts = [f"{driver.quote_identifier(pk)} = {ph}" for pk in req.pk_values]
+        where_clause = " AND ".join(where_parts)
+
+        sql = f"UPDATE {tq} SET {set_clause} WHERE {where_clause}"
+        params = [req.new_value] + list(req.pk_values.values())
+
+        db_name = get_db_name(db_id, db)
+        start = time.perf_counter()
+        try:
+            cursor = conn.cursor()
+            cursor.execute(sql, params)
+            conn.commit()
+            duration_ms = (time.perf_counter() - start) * 1000
+
+            sql_display = f"UPDATE {table_name} SET {req.column} = {req.new_value!r} WHERE " + " AND ".join(
+                f"{k} = {v!r}" for k, v in req.pk_values.items()
+            )
+            db.add(QueryHistory(
+                db_id=db_id,
+                db_name=db_name,
+                sql=sql_display,
+                status="success",
+                row_count=cursor.rowcount,
+                duration_ms=duration_ms,
+            ))
+            db.commit()
+
+            return {"ok": True, "updated": cursor.rowcount}
+        except Exception as e:
+            duration_ms = (time.perf_counter() - start) * 1000
+            logger.error("Row update failed on '%s': %s", db_name, e)
+            db.add(QueryHistory(
+                db_id=db_id,
+                db_name=db_name,
+                sql=sql,
+                status="error",
+                error_message=str(e),
+                duration_ms=duration_ms,
+            ))
+            db.commit()
+            raise HTTPException(status_code=400, detail=str(e))
+    finally:
+        driver.close(conn)
+
+
 @router.get("/{db_id}/tables/{table_name}/profile")
 def get_table_profile(db_id: str, table_name: str, db: Session = Depends(get_db)):
     driver = get_driver_for_db(db_id, db)

@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 
 interface Props {
   columns: string[];
@@ -11,6 +11,19 @@ interface Props {
   sortColumn?: string;
   sortDirection?: 'asc' | 'desc';
   onSort?: (column: string) => void;
+  pkColumns?: string[];
+  onCellUpdate?: (
+    row: Record<string, unknown>,
+    column: string,
+    newValue: string | null,
+  ) => Promise<void>;
+}
+
+interface EditCell {
+  rowIndex: number;
+  column: string;
+  originalValue: unknown;
+  draft: string;
 }
 
 function toCSV(columns: string[], rows: Record<string, unknown>[]): string {
@@ -48,9 +61,87 @@ function downloadFile(filename: string, content: string, mimeType: string) {
   URL.revokeObjectURL(url);
 }
 
-export default function DataTable({ columns, rows, total, limit = 100, offset = 0, onPageChange, exportFilename = 'export', sortColumn, sortDirection, onSort }: Props) {
+export default function DataTable({
+  columns,
+  rows,
+  total,
+  limit = 100,
+  offset = 0,
+  onPageChange,
+  exportFilename = 'export',
+  sortColumn,
+  sortDirection,
+  onSort,
+  pkColumns,
+  onCellUpdate,
+}: Props) {
   const [copyState, setCopyState] = useState<null | 'csv' | 'json'>(null);
   const copyTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const [editCell, setEditCell] = useState<EditCell | null>(null);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [flashCell, setFlashCell] = useState<{ rowIndex: number; column: string; type: 'success' | 'error' } | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const isEditable = !!(pkColumns && pkColumns.length > 0 && onCellUpdate);
+
+  useEffect(() => {
+    if (editCell && inputRef.current) {
+      inputRef.current.focus();
+      inputRef.current.select();
+    }
+  }, [editCell]);
+
+  const startEdit = (rowIndex: number, column: string) => {
+    if (!isEditable || pkColumns!.includes(column)) return;
+    const originalValue = rows[rowIndex][column];
+    setEditCell({
+      rowIndex,
+      column,
+      originalValue,
+      draft: originalValue === null || originalValue === undefined ? '' : String(originalValue),
+    });
+    setEditError(null);
+  };
+
+  const cancelEdit = () => {
+    setEditCell(null);
+    setEditError(null);
+  };
+
+  const commitEdit = async () => {
+    if (!editCell || !onCellUpdate || editSaving) return;
+
+    const row = rows[editCell.rowIndex];
+    const originalStr = editCell.originalValue === null || editCell.originalValue === undefined
+      ? ''
+      : String(editCell.originalValue);
+
+    if (editCell.draft === originalStr) {
+      cancelEdit();
+      return;
+    }
+
+    const newValue = editCell.draft === '' ? null : editCell.draft;
+    setEditSaving(true);
+    setEditError(null);
+
+    try {
+      await onCellUpdate(row, editCell.column, newValue);
+      const { rowIndex, column } = editCell;
+      setEditCell(null);
+      setFlashCell({ rowIndex, column, type: 'success' });
+      setTimeout(() => setFlashCell(null), 900);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Update failed';
+      setEditError(msg);
+      setFlashCell({ rowIndex: editCell.rowIndex, column: editCell.column, type: 'error' });
+      setTimeout(() => setFlashCell(null), 1200);
+    } finally {
+      setEditSaving(false);
+    }
+  };
 
   if (columns.length === 0) {
     return (
@@ -76,44 +167,95 @@ export default function DataTable({ columns, rows, total, limit = 100, offset = 
 
   const handleDownloadCSV = () =>
     downloadFile(`${exportFilename}.csv`, toCSV(columns, rows), 'text/csv;charset=utf-8;');
-
-  const handleCopyCSV = () =>
-    triggerCopy('csv', toCSV(columns, rows));
-
-  const handleCopyJSON = () =>
-    triggerCopy('json', toJSON(columns, rows));
+  const handleCopyCSV = () => triggerCopy('csv', toCSV(columns, rows));
+  const handleCopyJSON = () => triggerCopy('json', toJSON(columns, rows));
 
   return (
     <div className="table-browser">
+      {editError && (
+        <div className="cell-edit-error-bar">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          {editError}
+          <button className="cell-edit-error-close" onClick={() => setEditError(null)}>×</button>
+        </div>
+      )}
       <div className="data-table-container">
         <table className="data-table">
           <thead>
             <tr>
-              {columns.map((col) => (
-                <th
-                  key={col}
-                  className={onSort ? 'sortable-th' : ''}
-                  onClick={onSort ? () => onSort(col) : undefined}
-                >
-                  {col}
-                  {onSort && (
-                    <span className="sort-arrow">
-                      {sortColumn === col ? (sortDirection === 'asc' ? '↑' : '↓') : '⇅'}
-                    </span>
-                  )}
-                </th>
-              ))}
+              {columns.map((col) => {
+                const isPk = pkColumns?.includes(col);
+                return (
+                  <th
+                    key={col}
+                    className={[
+                      onSort ? 'sortable-th' : '',
+                      isPk ? 'col-pk' : '',
+                    ].join(' ').trim()}
+                    onClick={onSort ? () => onSort(col) : undefined}
+                  >
+                    {isPk && <span className="th-pk-icon" title="Primary key">🔑</span>}
+                    {col}
+                    {onSort && (
+                      <span className="sort-arrow">
+                        {sortColumn === col ? (sortDirection === 'asc' ? '↑' : '↓') : '⇅'}
+                      </span>
+                    )}
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, i) => (
-              <tr key={i}>
+            {rows.map((row, rowIndex) => (
+              <tr key={rowIndex}>
                 {columns.map((col) => {
                   const val = row[col];
                   const isNull = val === null || val === undefined;
+                  const isPk = pkColumns?.includes(col);
+                  const isEditing = editCell?.rowIndex === rowIndex && editCell?.column === col;
+                  const flash = flashCell?.rowIndex === rowIndex && flashCell?.column === col ? flashCell.type : null;
+
+                  const cellClass = [
+                    isNull && !isEditing ? 'null-value' : '',
+                    isEditable && !isPk ? 'editable-cell' : '',
+                    isPk ? 'pk-cell' : '',
+                    flash === 'success' ? 'cell-flash-success' : '',
+                    flash === 'error' ? 'cell-flash-error' : '',
+                  ].filter(Boolean).join(' ');
+
                   return (
-                    <td key={col} className={isNull ? 'null-value' : ''}>
-                      {isNull ? 'NULL' : String(val)}
+                    <td
+                      key={col}
+                      className={cellClass}
+                      onClick={() => {
+                        if (isEditable && !isPk && !isEditing) startEdit(rowIndex, col);
+                      }}
+                      title={isEditable && !isPk ? 'Click to edit' : undefined}
+                    >
+                      {isEditing ? (
+                        <input
+                          ref={inputRef}
+                          className="cell-edit-input"
+                          value={editCell.draft}
+                          onChange={(e) => setEditCell((prev) => prev ? { ...prev, draft: e.target.value } : null)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') { e.preventDefault(); commitEdit(); }
+                            if (e.key === 'Escape') cancelEdit();
+                          }}
+                          onBlur={() => {
+                            if (!editSaving) commitEdit();
+                          }}
+                          disabled={editSaving}
+                          placeholder="NULL"
+                        />
+                      ) : (
+                        <span className={isNull ? 'cell-null-text' : ''}>
+                          {isNull ? 'NULL' : String(val)}
+                        </span>
+                      )}
                     </td>
                   );
                 })}
@@ -152,6 +294,15 @@ export default function DataTable({ columns, rows, total, limit = 100, offset = 
             <span className="table-footer-info">
               {rows.length} row{rows.length !== 1 ? 's' : ''}
               {total !== undefined && total > rows.length && ` of ${total.toLocaleString()} total`}
+            </span>
+          )}
+          {isEditable && (
+            <span className="table-footer-edit-hint">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+              </svg>
+              Click a cell to edit
             </span>
           )}
         </div>

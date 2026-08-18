@@ -52,6 +52,7 @@ export default function TableBrowser({ dbId, tableName, columnDefs }: Props) {
   const addFilterRef = useRef<HTMLDivElement>(null);
 
   const colNames = columnDefs.map((c) => c.name);
+  const pkColumns = columnDefs.filter((c) => c.pk).map((c) => c.name);
 
   const loadData = useCallback(async (nextOffset: number, currentSort: SortState | null, currentFilters: FilterRule[]) => {
     setLoading(true);
@@ -127,6 +128,19 @@ export default function TableBrowser({ dbId, tableName, columnDefs }: Props) {
     setFilters([]);
     setSort(null);
   };
+
+  const handleCellUpdate = useCallback(async (
+    row: Record<string, unknown>,
+    column: string,
+    newValue: string | null,
+  ) => {
+    const pkValues: Record<string, unknown> = {};
+    for (const pk of pkColumns) {
+      pkValues[pk] = row[pk];
+    }
+    await api.updateTableRow(dbId, tableName, pkValues, column, newValue);
+    await loadData(offset, sort, filters);
+  }, [dbId, tableName, pkColumns, offset, sort, filters, loadData]);
 
   const hasActiveState = filters.length > 0 || sort !== null;
   const needsValueInput = VALUE_OPS.includes(newOp);
@@ -286,6 +300,8 @@ export default function TableBrowser({ dbId, tableName, columnDefs }: Props) {
           sortColumn={sort?.column}
           sortDirection={sort?.direction}
           onSort={handleSort}
+          pkColumns={pkColumns}
+          onCellUpdate={pkColumns.length > 0 ? handleCellUpdate : undefined}
         />
       )}
       </div>
