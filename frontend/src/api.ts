@@ -361,6 +361,18 @@ export const api = {
       body: JSON.stringify({ db_id: dbId, parameters }),
     }),
 
+  updateTableRow: (
+    dbId: string,
+    table: string,
+    pkValues: Record<string, unknown>,
+    column: string,
+    newValue: string | null,
+  ) =>
+    request<{ ok: boolean; updated: number }>(`/databases/${dbId}/tables/${table}/rows`, {
+      method: 'PATCH',
+      body: JSON.stringify({ pk_values: pkValues, column, new_value: newValue }),
+    }),
+
   getTableProfile: (dbId: string, table: string) =>
     request<TableProfileResponse>(`/databases/${dbId}/tables/${table}/profile`),
 
