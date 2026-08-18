@@ -5,6 +5,7 @@ worktrees/
 .venv/
 .test-venv/
 __pycache__/
+*.egg-info/
 *.pyc
 .env
 *.db
