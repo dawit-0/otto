@@ -3395,3 +3395,230 @@ body {
   font-family: inherit;
   color: var(--text-muted);
 }
+
+/* ─── Inline Row Editing ─── */
+
+/* "Edit" toggle button */
+.btn-edit-active {
+  background: rgba(99, 102, 241, 0.12);
+  border-color: rgba(99, 102, 241, 0.35);
+  color: var(--accent-hover);
+}
+.btn-edit-active:hover {
+  background: rgba(99, 102, 241, 0.2);
+  border-color: var(--accent);
+  color: var(--accent-hover);
+}
+.btn-edit-disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.edit-mode-badge {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--accent);
+  color: #fff;
+}
+
+/* PK badge in column header */
+.pk-badge {
+  display: inline-block;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--warning);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-radius: 3px;
+  padding: 0 3px;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+/* Action column */
+.data-table-editable .edit-action-th {
+  width: 36px;
+  min-width: 36px;
+  max-width: 36px;
+  padding: 0;
+  background: var(--bg-tertiary);
+}
+.data-table-editable .edit-action-cell {
+  width: 36px;
+  min-width: 36px;
+  max-width: 36px;
+  padding: 0 4px;
+  text-align: center;
+  vertical-align: middle;
+  border-right: 1px solid var(--border);
+}
+
+/* Pencil button — only visible on row hover */
+.row-edit-pencil-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.12s ease;
+  margin: auto;
+}
+.data-table-editable tr:hover .row-edit-pencil-btn {
+  display: inline-flex;
+}
+.row-edit-pencil-btn:hover {
+  background: var(--bg-hover);
+  border-color: var(--border);
+  color: var(--text-primary);
+}
+
+/* Save / cancel buttons shown while a row is in edit mode */
+.row-edit-btns {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.row-edit-save-btn,
+.row-edit-cancel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.12s ease;
+}
+.row-edit-save-btn {
+  background: rgba(34, 197, 94, 0.12);
+  border-color: rgba(34, 197, 94, 0.3);
+  color: var(--success);
+}
+.row-edit-save-btn:hover {
+  background: rgba(34, 197, 94, 0.22);
+  border-color: var(--success);
+}
+.row-edit-cancel-btn {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.2);
+  color: var(--danger);
+}
+.row-edit-cancel-btn:hover {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: var(--danger);
+}
+
+/* Row currently being edited */
+.row-editing td {
+  background: rgba(99, 102, 241, 0.05) !important;
+}
+.row-editing .edit-action-cell {
+  background: rgba(99, 102, 241, 0.08) !important;
+  border-right-color: rgba(99, 102, 241, 0.25);
+}
+
+/* Cells with an input */
+.editing-cell {
+  padding: 3px 6px !important;
+  max-width: none !important;
+}
+.editing-cell.editing-cell-dirty {
+  background: rgba(99, 102, 241, 0.1) !important;
+}
+.edit-cell-input {
+  width: 100%;
+  min-width: 80px;
+  padding: 3px 7px;
+  font-size: 12px;
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  outline: none;
+  transition: border-color 0.12s ease;
+}
+.edit-cell-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--ring-color);
+}
+
+/* PK cell locked during edit */
+.pk-cell-locked {
+  opacity: 0.55;
+  font-style: italic;
+}
+
+/* SQL confirm bar */
+.edit-confirm-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: rgba(99, 102, 241, 0.08);
+  border-top: 1px solid rgba(99, 102, 241, 0.2);
+  border-bottom: 1px solid rgba(99, 102, 241, 0.2);
+  flex-shrink: 0;
+}
+.edit-confirm-content {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.edit-confirm-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent-hover);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.edit-confirm-code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.edit-confirm-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Toast notification */
+.edit-toast {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  flex-shrink: 0;
+  border-top: 1px solid var(--border);
+}
+.edit-toast-success {
+  color: var(--success);
+  background: rgba(34, 197, 94, 0.06);
+}
+.edit-toast-error {
+  color: var(--danger);
+  background: rgba(239, 68, 68, 0.06);
+}

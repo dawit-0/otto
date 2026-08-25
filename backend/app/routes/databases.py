@@ -376,6 +376,80 @@ def get_table_data(
         driver.close(conn)
 
 
+class UpdateRowRequest(BaseModel):
+    pk_values: dict[str, Any]
+    updates: dict[str, Any]
+
+
+@router.patch("/{db_id}/tables/{table_name}/rows")
+def update_row(
+    db_id: str,
+    table_name: str,
+    req: UpdateRowRequest,
+    db: Session = Depends(get_db),
+):
+    if not req.updates:
+        raise HTTPException(status_code=400, detail="No updates provided")
+    if not req.pk_values:
+        raise HTTPException(status_code=400, detail="No primary key values provided")
+
+    driver = get_driver_for_db(db_id, db)
+    conn = driver.connect()
+    try:
+        try:
+            driver.assert_valid_table(conn, table_name)
+        except ValueError as e:
+            raise HTTPException(status_code=404, detail=str(e))
+
+        all_tables = driver.get_table_info(conn)
+        table_info = next((t for t in all_tables if t["name"] == table_name), None)
+        if table_info is None:
+            raise HTTPException(status_code=404, detail=f"Table '{table_name}' not found")
+
+        valid_columns = {c["name"] for c in table_info["columns"]}
+
+        for col in req.pk_values:
+            if col not in valid_columns:
+                raise HTTPException(status_code=400, detail=f"Unknown pk column: '{col}'")
+
+        for col in req.updates:
+            if col not in valid_columns:
+                raise HTTPException(status_code=400, detail=f"Unknown column: '{col}'")
+
+        ph = driver.placeholder
+        tq = driver.quote_identifier(table_name)
+
+        set_clauses = [f"{driver.quote_identifier(col)} = {ph}" for col in req.updates]
+        where_clauses = [f"{driver.quote_identifier(col)} = {ph}" for col in req.pk_values]
+        params = list(req.updates.values()) + list(req.pk_values.values())
+        sql = (
+            f"UPDATE {tq} "
+            f"SET {', '.join(set_clauses)} "
+            f"WHERE {' AND '.join(where_clauses)}"
+        )
+
+        cursor = conn.cursor()
+        cursor.execute(sql, params)
+        conn.commit()
+        rows_affected = cursor.rowcount
+
+        logger.info(
+            "Row updated in db_id=%s table=%s: %d col(s) → %d row(s) affected",
+            db_id,
+            table_name,
+            len(req.updates),
+            rows_affected,
+        )
+        return {"ok": True, "rows_affected": rows_affected}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error("Row update failed on db_id=%s table=%s: %s", db_id, table_name, e)
+        raise HTTPException(status_code=400, detail=str(e))
+    finally:
+        driver.close(conn)
+
+
 @router.get("/{db_id}/tables/{table_name}/profile")
 def get_table_profile(db_id: str, table_name: str, db: Session = Depends(get_db)):
     driver = get_driver_for_db(db_id, db)

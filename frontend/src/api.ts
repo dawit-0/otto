@@ -364,6 +364,20 @@ export const api = {
   getTableProfile: (dbId: string, table: string) =>
     request<TableProfileResponse>(`/databases/${dbId}/tables/${table}/profile`),
 
+  updateRow: (
+    dbId: string,
+    tableName: string,
+    pkValues: Record<string, unknown>,
+    updates: Record<string, unknown>,
+  ) =>
+    request<{ ok: boolean; rows_affected: number }>(
+      `/databases/${dbId}/tables/${encodeURIComponent(tableName)}/rows`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ pk_values: pkValues, updates }),
+      },
+    ),
+
   // ── AI ──
 
   generateAiQuery: (dbId: string, prompt: string) =>
