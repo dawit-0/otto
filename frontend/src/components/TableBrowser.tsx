@@ -48,8 +48,11 @@ export default function TableBrowser({ dbId, tableName, columnDefs }: Props) {
   const [newVal, setNewVal] = useState('');
 
   const [showProfile, setShowProfile] = useState(false);
+  const [editModeEnabled, setEditModeEnabled] = useState(false);
 
   const addFilterRef = useRef<HTMLDivElement>(null);
+
+  const pkCols = columnDefs.filter((c) => c.pk).map((c) => c.name);
 
   const colNames = columnDefs.map((c) => c.name);
 
@@ -191,6 +194,24 @@ export default function TableBrowser({ dbId, tableName, columnDefs }: Props) {
               {total.toLocaleString()} {hasActiveState ? 'matching ' : ''}row{total !== 1 ? 's' : ''}
             </span>
             <button
+              className={`btn btn-sm${editModeEnabled ? ' btn-edit-active' : ''}${pkCols.length === 0 ? ' btn-edit-disabled' : ''}`}
+              onClick={() => pkCols.length > 0 && setEditModeEnabled((v) => !v)}
+              title={
+                pkCols.length === 0
+                  ? 'Table has no primary key — row editing unavailable'
+                  : editModeEnabled
+                  ? 'Exit edit mode'
+                  : 'Edit rows inline'
+              }
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+              </svg>
+              Edit
+              {editModeEnabled && <span className="edit-mode-badge">ON</span>}
+            </button>
+            <button
               className={`btn btn-sm${showProfile ? ' btn-profile-active' : ''}`}
               onClick={() => setShowProfile((v) => !v)}
               title="Show column profile"
@@ -286,6 +307,14 @@ export default function TableBrowser({ dbId, tableName, columnDefs }: Props) {
           sortColumn={sort?.column}
           sortDirection={sort?.direction}
           onSort={handleSort}
+          editEnabled={editModeEnabled}
+          primaryKeyColumns={pkCols}
+          tableName={tableName}
+          onRowUpdate={async (original, pkValues, updates) => {
+            const result = await api.updateRow(dbId, tableName, pkValues, updates);
+            await loadData(offset, sort, filters);
+            return result;
+          }}
         />
       )}
       </div>
