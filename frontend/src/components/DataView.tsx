@@ -1,4 +1,5 @@
-import { type TableInfo } from '../api';
+import { useState } from 'react';
+import { type TableInfo, type FilterRule } from '../api';
 import TableBrowser from './TableBrowser';
 
 interface DataViewProps {
@@ -82,6 +83,13 @@ export default function DataView({
   onSelectTable,
   onClearTable,
 }: DataViewProps) {
+  const [pendingFilters, setPendingFilters] = useState<FilterRule[] | null>(null);
+
+  const handleFkNavigate = (table: string, filters: FilterRule[]) => {
+    setPendingFilters(filters);
+    onSelectTable(table);
+  };
+
   if (!selectedTable) {
     return <TablePicker tables={tables} onSelect={onSelectTable} />;
   }
@@ -96,6 +104,9 @@ export default function DataView({
         dbId={dbId}
         tableName={selectedTable}
         columnDefs={columnDefs}
+        allTables={tables}
+        initialFilters={pendingFilters ?? undefined}
+        onNavigateToTable={handleFkNavigate}
       />
     </div>
   );
