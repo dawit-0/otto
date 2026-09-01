@@ -3395,3 +3395,342 @@ body {
   font-family: inherit;
   color: var(--text-muted);
 }
+
+/* ─── Row Inspector ─── */
+
+.table-browser-wrapper.inspector-open {
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+  height: 100%;
+}
+
+.row-inspector {
+  width: 340px;
+  min-width: 340px;
+  border-left: 1px solid var(--border);
+  background: var(--bg-secondary);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.row-inspector-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.row-inspector-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.row-inspector-table-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.row-inspector-pk {
+  font-size: 10px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-inspector-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ri-close-btn {
+  color: var(--text-muted);
+}
+.ri-close-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-tertiary);
+}
+
+.row-inspector-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0;
+}
+
+.row-inspector-section {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.row-inspector-section:last-child {
+  border-bottom: none;
+}
+
+.row-inspector-section-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+/* Fields */
+.row-inspector-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ri-field {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 6px;
+  align-items: start;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.ri-field:last-child {
+  border-bottom: none;
+}
+
+.ri-field-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ri-field-name-text {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ri-field-value-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.ri-field-value {
+  font-size: 12px;
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+  word-break: break-all;
+  line-height: 1.4;
+}
+
+/* Badges */
+.ri-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+
+.ri-badge-pk {
+  background: rgba(251, 191, 36, 0.15);
+  color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.3);
+}
+
+.ri-badge-fk {
+  background: rgba(99, 102, 241, 0.15);
+  color: var(--accent-hover);
+  border: 1px solid rgba(99, 102, 241, 0.3);
+}
+
+/* NULL value */
+.ri-null {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* FK nav button */
+.ri-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--accent-hover);
+  background: var(--accent-subtle);
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.12s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.ri-nav-btn:hover {
+  background: rgba(99, 102, 241, 0.18);
+  border-color: rgba(99, 102, 241, 0.4);
+  color: #fff;
+}
+
+/* Referenced by */
+.ri-refby {
+  margin-bottom: 6px;
+}
+.ri-refby:last-child {
+  margin-bottom: 0;
+}
+
+.ri-refby-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.ri-refby-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-family: inherit;
+  padding: 0;
+  min-width: 0;
+}
+.ri-refby-toggle:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+.ri-refby-toggle:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.ri-refby-table {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.ri-refby-col {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.ri-refby-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.ri-spinner {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--border-strong);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: ri-spin 0.6s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes ri-spin {
+  to { transform: rotate(360deg); }
+}
+
+.ri-refby-rows {
+  margin-top: 4px;
+  margin-left: 14px;
+  border-left: 2px solid var(--border);
+  padding-left: 10px;
+}
+
+.ri-refby-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.ri-refby-row:last-child {
+  border-bottom: none;
+}
+
+.ri-refby-cell {
+  display: inline-flex;
+  gap: 3px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+}
+
+.ri-refby-cell-key {
+  color: var(--text-muted);
+}
+
+.ri-refby-more {
+  color: var(--text-muted);
+  font-size: 10px;
+  font-style: italic;
+}
+
+.ri-refby-empty {
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 4px 0 4px 14px;
+}
+
+.ri-refby-overflow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 5px 0 2px;
+}
+
+/* Clickable table rows */
+.data-row-clickable {
+  cursor: pointer;
+}
+.data-row-clickable:hover td {
+  background: rgba(99, 102, 241, 0.06);
+}
+.data-row-selected td {
+  background: rgba(99, 102, 241, 0.12) !important;
+}
+.data-row-selected:hover td {
+  background: rgba(99, 102, 241, 0.15) !important;
+}

@@ -1,12 +1,16 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { api, type FilterRule, type FilterOp, type Column } from '../api';
+import { api, type FilterRule, type FilterOp, type Column, type TableInfo } from '../api';
 import DataTable from './DataTable';
 import ColumnProfilePanel from './ColumnProfilePanel';
+import RowInspector from './RowInspector';
 
 interface Props {
   dbId: string;
   tableName: string;
   columnDefs: Column[];
+  allTables?: TableInfo[];
+  initialFilters?: FilterRule[];
+  onNavigateToTable?: (table: string, filters: FilterRule[]) => void;
 }
 
 interface SortState {
@@ -31,7 +35,7 @@ const VALUE_OPS: FilterOp[] = ['contains', 'equals', 'not_equals', 'starts_with'
 
 const LIMIT = 100;
 
-export default function TableBrowser({ dbId, tableName, columnDefs }: Props) {
+export default function TableBrowser({ dbId, tableName, columnDefs, allTables = [], initialFilters, onNavigateToTable }: Props) {
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [columns, setColumns] = useState<string[]>([]);
   const [total, setTotal] = useState(0);
@@ -40,7 +44,10 @@ export default function TableBrowser({ dbId, tableName, columnDefs }: Props) {
   const [error, setError] = useState<string | null>(null);
 
   const [sort, setSort] = useState<SortState | null>(null);
-  const [filters, setFilters] = useState<FilterRule[]>([]);
+  const [filters, setFilters] = useState<FilterRule[]>(initialFilters ?? []);
+
+  const [selectedRow, setSelectedRow] = useState<Record<string, unknown> | null>(null);
+  const [selectedRowIndex, setSelectedRowIndex] = useState<number | null>(null);
 
   const [showAddFilter, setShowAddFilter] = useState(false);
   const [newCol, setNewCol] = useState('');
@@ -128,11 +135,29 @@ export default function TableBrowser({ dbId, tableName, columnDefs }: Props) {
     setSort(null);
   };
 
+  const handleRowClick = (row: Record<string, unknown>, index: number) => {
+    if (selectedRowIndex === index && selectedRow) {
+      setSelectedRow(null);
+      setSelectedRowIndex(null);
+    } else {
+      setSelectedRow(row);
+      setSelectedRowIndex(index);
+    }
+  };
+
+  const closeInspector = () => {
+    setSelectedRow(null);
+    setSelectedRowIndex(null);
+  };
+
+  const currentTableInfo = allTables.find(t => t.name === tableName);
+  const foreignKeys = currentTableInfo?.foreign_keys ?? [];
+
   const hasActiveState = filters.length > 0 || sort !== null;
   const needsValueInput = VALUE_OPS.includes(newOp);
 
   return (
-    <div className={`table-browser-wrapper${showProfile ? ' profile-open' : ''}`}>
+    <div className={`table-browser-wrapper${showProfile ? ' profile-open' : ''}${selectedRow ? ' inspector-open' : ''}`}>
       <div className="table-browser-main">
       {/* ── Toolbar ── */}
       <div className="filter-toolbar">
@@ -286,6 +311,8 @@ export default function TableBrowser({ dbId, tableName, columnDefs }: Props) {
           sortColumn={sort?.column}
           sortDirection={sort?.direction}
           onSort={handleSort}
+          onRowClick={handleRowClick}
+          selectedRowIndex={selectedRowIndex}
         />
       )}
       </div>
@@ -295,6 +322,22 @@ export default function TableBrowser({ dbId, tableName, columnDefs }: Props) {
           dbId={dbId}
           tableName={tableName}
           onClose={() => setShowProfile(false)}
+        />
+      )}
+
+      {selectedRow && (
+        <RowInspector
+          row={selectedRow}
+          columns={columnDefs}
+          foreignKeys={foreignKeys}
+          allTables={allTables}
+          tableName={tableName}
+          dbId={dbId}
+          onClose={closeInspector}
+          onNavigateTo={(table, navFilters) => {
+            closeInspector();
+            if (onNavigateToTable) onNavigateToTable(table, navFilters);
+          }}
         />
       )}
     </div>
