@@ -7,6 +7,7 @@ interface DataViewProps {
   selectedTable: string | null;
   onSelectTable: (name: string) => void;
   onClearTable: () => void;
+  onNavigateToTable?: (name: string) => void;
 }
 
 // ── TablePicker ───────────────────────────────────────────────────────────────
@@ -81,12 +82,20 @@ export default function DataView({
   selectedTable,
   onSelectTable,
   onClearTable,
+  onNavigateToTable,
 }: DataViewProps) {
   if (!selectedTable) {
     return <TablePicker tables={tables} onSelect={onSelectTable} />;
   }
 
-  const columnDefs = tables.find((t) => t.name === selectedTable)?.columns ?? [];
+  const tableInfo = tables.find((t) => t.name === selectedTable);
+  const columnDefs = tableInfo?.columns ?? [];
+  const foreignKeys = tableInfo?.foreign_keys ?? [];
+
+  const handleNavigate = (table: string) => {
+    onSelectTable(table);
+    if (onNavigateToTable) onNavigateToTable(table);
+  };
 
   return (
     <div className="data-view">
@@ -96,6 +105,8 @@ export default function DataView({
         dbId={dbId}
         tableName={selectedTable}
         columnDefs={columnDefs}
+        foreignKeys={foreignKeys}
+        onNavigateToTable={handleNavigate}
       />
     </div>
   );
