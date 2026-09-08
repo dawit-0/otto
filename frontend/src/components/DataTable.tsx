@@ -1,4 +1,6 @@
 import { useState, useRef } from 'react';
+import { type ForeignKey } from '../api';
+import RelatedRecordDrawer from './RelatedRecordDrawer';
 
 interface Props {
   columns: string[];
@@ -11,6 +13,15 @@ interface Props {
   sortColumn?: string;
   sortDirection?: 'asc' | 'desc';
   onSort?: (column: string) => void;
+  foreignKeys?: ForeignKey[];
+  dbId?: string;
+  onNavigateToTable?: (table: string) => void;
+}
+
+interface ActiveFk {
+  tableName: string;
+  columnName: string;
+  value: string;
 }
 
 function toCSV(columns: string[], rows: Record<string, unknown>[]): string {
@@ -48,9 +59,17 @@ function downloadFile(filename: string, content: string, mimeType: string) {
   URL.revokeObjectURL(url);
 }
 
-export default function DataTable({ columns, rows, total, limit = 100, offset = 0, onPageChange, exportFilename = 'export', sortColumn, sortDirection, onSort }: Props) {
+export default function DataTable({ columns, rows, total, limit = 100, offset = 0, onPageChange, exportFilename = 'export', sortColumn, sortDirection, onSort, foreignKeys, dbId, onNavigateToTable }: Props) {
   const [copyState, setCopyState] = useState<null | 'csv' | 'json'>(null);
   const copyTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [activeFk, setActiveFk] = useState<ActiveFk | null>(null);
+
+  const fkMap = new Map<string, { toTable: string; toColumn: string }>();
+  if (foreignKeys) {
+    for (const fk of foreignKeys) {
+      fkMap.set(fk.from_column, { toTable: fk.to_table, toColumn: fk.to_column });
+    }
+  }
 
   if (columns.length === 0) {
     return (
@@ -111,9 +130,24 @@ export default function DataTable({ columns, rows, total, limit = 100, offset = 
                 {columns.map((col) => {
                   const val = row[col];
                   const isNull = val === null || val === undefined;
+                  const fk = fkMap.get(col);
                   return (
                     <td key={col} className={isNull ? 'null-value' : ''}>
-                      {isNull ? 'NULL' : String(val)}
+                      {isNull ? 'NULL' : (
+                        fk && dbId && !isNull ? (
+                          <button
+                            className="fk-link"
+                            onClick={() => setActiveFk({ tableName: fk.toTable, columnName: fk.toColumn, value: String(val) })}
+                            title={`View related record in ${fk.toTable}`}
+                          >
+                            {String(val)}
+                            <svg className="fk-link-icon" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                            </svg>
+                          </button>
+                        ) : String(val)
+                      )}
                     </td>
                   );
                 })}
@@ -199,6 +233,16 @@ export default function DataTable({ columns, rows, total, limit = 100, offset = 
           </button>
         </div>
       </div>
+      {activeFk && dbId && (
+        <RelatedRecordDrawer
+          dbId={dbId}
+          tableName={activeFk.tableName}
+          columnName={activeFk.columnName}
+          value={activeFk.value}
+          onClose={() => setActiveFk(null)}
+          onNavigate={onNavigateToTable ?? (() => {})}
+        />
+      )}
     </div>
   );
 }

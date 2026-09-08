@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { api, type FilterRule, type FilterOp, type Column } from '../api';
+import { api, type FilterRule, type FilterOp, type Column, type ForeignKey } from '../api';
 import DataTable from './DataTable';
 import ColumnProfilePanel from './ColumnProfilePanel';
 
@@ -7,6 +7,8 @@ interface Props {
   dbId: string;
   tableName: string;
   columnDefs: Column[];
+  foreignKeys?: ForeignKey[];
+  onNavigateToTable?: (table: string) => void;
 }
 
 interface SortState {
@@ -31,7 +33,7 @@ const VALUE_OPS: FilterOp[] = ['contains', 'equals', 'not_equals', 'starts_with'
 
 const LIMIT = 100;
 
-export default function TableBrowser({ dbId, tableName, columnDefs }: Props) {
+export default function TableBrowser({ dbId, tableName, columnDefs, foreignKeys, onNavigateToTable }: Props) {
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [columns, setColumns] = useState<string[]>([]);
   const [total, setTotal] = useState(0);
@@ -286,6 +288,9 @@ export default function TableBrowser({ dbId, tableName, columnDefs }: Props) {
           sortColumn={sort?.column}
           sortDirection={sort?.direction}
           onSort={handleSort}
+          foreignKeys={foreignKeys}
+          dbId={dbId}
+          onNavigateToTable={onNavigateToTable}
         />
       )}
       </div>
